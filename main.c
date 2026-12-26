@@ -79,14 +79,32 @@ int main(void) {
     static u16 frame[256 * 192];
     buf = frame;
     Fighter p, c;
-    int who = 0;
+    int who = 0, paused = 0, choice = 0;
     reset(&p, &c, who);
 
     while (pmMainLoop()) {
         scanKeys();
         int held = keysHeld(), down = keysDown();
-        if (down & KEY_SELECT) who = !who;
-        if (down & (KEY_START | KEY_SELECT)) reset(&p, &c, who);
+        if (down & KEY_START) { paused = !paused; choice = 0; consoleClear(); }
+        else if (paused) {
+            if (down & KEY_UP) choice = (choice + 2) % 3;
+            if (down & KEY_DOWN) choice = (choice + 1) % 3;
+            if (down & KEY_A) {
+                if (choice == 2) who = !who;
+                if (choice) reset(&p, &c, who);
+                paused = 0;
+                consoleClear();
+                down = 0;   // don't punch on the same press
+            }
+        }
+        if (paused) {
+            iprintf("\x1b[6;12HPAUSED");
+            iprintf("\x1b[9;8H%c Resume", choice == 0 ? '>' : ' ');
+            iprintf("\x1b[11;8H%c Restart", choice == 1 ? '>' : ' ');
+            iprintf("\x1b[13;8H%c Swap fighter", choice == 2 ? '>' : ' ');
+            swiWaitForVBlank();
+            continue;       // game is frozen, top screen keeps the last frame
+        }
         tick++;
         p.moving = c.moving = 0;
 
@@ -125,7 +143,7 @@ int main(void) {
         iprintf("\x1b[6;2H%s (CPU)  HP %3d", who ? "Bonnie" : "Foxy  ", c.hp);
         iprintf("\x1b[9;2HD-pad: move / jump");
         iprintf("\x1b[10;2HA: punch Y: kick B: block");
-        iprintf("\x1b[11;2HSTART: restart SELECT: swap");
+        iprintf("\x1b[11;2HSTART: pause menu");
         iprintf("\x1b[14;4H%s", !c.hp ? "YOU WIN!        " : !p.hp ? "CPU WINS!       " : "                ");
 
         swiWaitForVBlank();
