@@ -133,9 +133,26 @@ static void update(Fighter *a, Fighter *d) {
     if (a->meter < 180) a->meter++;
 
     int sp = a->act == SP1 || a->act == SP2;
-    if (sp && a->t > 10 && abs(a->x - d->x) > 30 && !(a->who == 1 && a->act == SP2) && !(a->who == 2 && a->act == SP1)) a->x += 4 * a->face;
+    int shift = a->who == 2 && a->act == SP2;       // Springtrap's Phantom Shift
+    if (shift && !a->hit && a->t > 6) {
+        int gap = (d->x - a->x) * a->face;
+        int dodged = d->act == DOWN || d->act == GETUP || abs(a->y - d->y) >= 40;
+        if (!dodged && gap >= 0 && gap <= 40) {     // touched: stop right here
+            a->hit = 1;
+            a->t = a->len - 12;
+            if (d->act == BLOCK) { d->hp -= 6; d->x += a->face * 8; }
+            else {
+                d->hp -= 22;
+                act(d, DOWN, 75);                   // up, down, then GETUP
+                d->vy = -11;
+                d->y--;
+            }
+            if (d->hp <= 0) { d->hp = 0; if (d->act != DOWN) act(d, DOWN, 45); }
+        } else a->x += 8 * a->face;
+    }
+    if (sp && !shift && a->t > 10 && abs(a->x - d->x) > 30 && !(a->who == 1 && a->act == SP2) && !(a->who == 2 && a->act == SP1)) a->x += 4 * a->face;
 
-    if ((sp || a->act == PUNCH || a->act == KICK) && !a->hit && a->t >= a->len / 2) {
+    if (!shift && (sp || a->act == PUNCH || a->act == KICK) && !a->hit && a->t >= a->len / 2) {
         int reach = sp ? 62 : a->act == KICK ? 52 : 44;
         int dodged = d->act == DOWN || d->act == GETUP || (a->act == PUNCH && d->act == CROUCH);
         if (!dodged && (d->x - a->x) * a->face >= 0 && abs(a->x - d->x) < reach && abs(a->y - d->y) < 40) {
