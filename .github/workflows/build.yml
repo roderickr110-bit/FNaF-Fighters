@@ -11,6 +11,8 @@ jobs:
           mkdir -p fnaf_fighters/source
           cp main.c sprites.h fnaf_fighters/source/
           cp /opt/devkitpro/examples/nds/templates/arm9/Makefile fnaf_fighters/
+          sed -i 's/^LIBS[[:space:]]*:=.*/LIBS := -ldswifi9 -lnds9 -lcalico_ds9/' fnaf_fighters/Makefile
+          grep LIBS fnaf_fighters/Makefile
           make -C fnaf_fighters
       - uses: actions/upload-artifact@v4
         with:
