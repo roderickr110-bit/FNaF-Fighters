@@ -322,7 +322,7 @@ static void show(void) {
 }
 
 // reads buttons and the touch screen
-static int poll(void) {
+static int readInput(void) {
     scanKeys();
     int down = keysDown();
     tx = ty = -1;
@@ -396,7 +396,7 @@ static int lobby(int mode) {
     if (!netOpen(mode == HOST ? PORT : PORT + 1)) {
         notice("WI-FI FAILED", "CHECK SETTINGS AND RESTART", "BACK (B)", 1);
         while (pmMainLoop()) {
-            int down = poll();
+            int down = readInput();
             if ((down & KEY_B) || hit(68, 120, 120, 34)) break;
             show();
         }
@@ -410,7 +410,7 @@ static int lobby(int mode) {
     peer.sin_addr.s_addr = ip.s_addr | ~mask.s_addr;   // broadcast
     int t = 0;
     while (pmMainLoop()) {
-        int down = poll();
+        int down = readInput();
         if ((down & KEY_B) || hit(68, 120, 120, 34)) break;
         notice(mode == HOST ? "WAITING FOR PLAYER 2" : "LOOKING FOR A HOST", "SAME WI-FI, SAME GAME FILE", "CANCEL (B)", 2 + mode);
         struct sockaddr_in from;
@@ -436,7 +436,7 @@ static void titleScreen(void) {
     map = 0;
     makeStage();
     while (pmMainLoop()) {
-        int down = poll();
+        int down = readInput();
         if ((down & (KEY_A | KEY_START)) || tx >= 0) return;
         memcpy(frame, stage, sizeof(frame));
         static const int order[5] = { 1, 3, 4, 0, 2 };   // Freddy in the middle
@@ -469,7 +469,7 @@ static int mainMenu(int *who) {
     reset(&a, &b, *who);
     int choice = 0;
     while (pmMainLoop()) {
-        int down = poll();
+        int down = readInput();
         if (down & KEY_UP) choice = (choice + 2) % 3;
         if (down & KEY_DOWN) choice = (choice + 1) % 3;
         for (int i = 0; i < 3; i++)
@@ -498,7 +498,7 @@ static int mainMenu(int *who) {
 static int selectScreen(int *who, int solo) {
     Fighter f = { .y = FLOOR };
     while (pmMainLoop()) {
-        int down = poll();
+        int down = readInput();
         if (down & KEY_LEFT) *who = (*who + NCHARS - 1) % NCHARS;
         if (down & KEY_RIGHT) *who = (*who + 1) % NCHARS;
         if (down & KEY_L) foe = (foe + NCHARS - 1) % NCHARS;
@@ -547,7 +547,7 @@ static int selectScreen(int *who, int solo) {
 static int mapScreen(void) {
     makeStage();
     while (pmMainLoop()) {
-        int down = poll(), old = map;
+        int down = readInput(), old = map;
         if (down & KEY_LEFT) map = (map + NMAPS - 1) % NMAPS;
         if (down & KEY_RIGHT) map = (map + 1) % NMAPS;
         if (down & KEY_UP) map = (map + NMAPS - 3) % NMAPS;
@@ -648,7 +648,7 @@ int main(void) {
             reset(&p, &c, who);
             inMenu = paused = silent = remoteHeld = over = 0;
         }
-        int down = poll(), held = keysHeld();
+        int down = readInput(), held = keysHeld();
         struct sockaddr_in from;
 
         if (mode != SOLO && ((down & KEY_SELECT) || (!over && hit(68, 162, 120, 24)))) { inMenu = 1; continue; }
